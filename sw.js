@@ -2,9 +2,12 @@
    - Trang app (index.html): lấy bản mới khi có mạng, mất mạng thì dùng bản đã lưu.
    - Thư viện (QR, Excel): lưu lần đầu rồi dùng lại.
    - Máy chủ dữ liệu (Google) và ảnh: không lưu. */
-/* Thông báo đẩy OneSignal dùng chung service worker này (mạng chặn thì bỏ qua, app vẫn chạy offline) */
-try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) { /* không tải được OneSignal */ }
-const BAN = 'kct-v15';
+/* Thông báo đẩy OneSignal dùng chung service worker này.
+   KHÔNG bọc try/catch: nếu lúc cập nhật không tải được OneSignal thì bản cập nhật bị hủy,
+   máy giữ nguyên service worker cũ (vẫn nhận thông báo) và thử lại lần sau.
+   (Trước đây bọc try/catch nên có lúc cài bản mới thiếu OneSignal → iPhone không nhận thông báo.) */
+importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
+const BAN = 'kct-v16';
 const THU_VIEN = [
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'
