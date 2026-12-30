@@ -360,7 +360,7 @@ tr.tot td{font-weight:700;background:#f7faf8}
 <body>
 <div id="app">
   <header><button id="back" onclick="goBack()">‹</button><h1 id="title">Giám sát kiểm soát côn trùng</h1><span id="sync" title="Đang cập nhật"></span><span id="who" onclick="ketNoiLai(true)">⚠ Mất mạng</span><button id="hdPill" onclick="go('hangDoi')"></button><button id="gpsPill" onclick="go('gpsHelp')"></button></header>
-  <main id="main"><div style="color:#6b7a71;padding:20px 0">Đang khởi động… (phiên bản 30/12/2026 (2))</div></main>
+  <main id="main"><div style="color:#6b7a71;padding:20px 0">Đang khởi động… (phiên bản 30/12/2026 (3))</div></main>
   <nav id="nav"></nav>
 </div>
 <div id="print"></div>
@@ -439,7 +439,7 @@ function thumbs(ids) {
 }
 
 /* ---------------- điều hướng ---------------- */
-const PHIEN_BAN = '30/12/2026 (2)';
+const PHIEN_BAN = '30/12/2026 (3)';
 const PAGES = {};
 let NAV_ON = 'home', BADGE_YC = 0, DD_TIEP = null;
 function go(fn, args, push = true) {
@@ -1042,7 +1042,7 @@ function slaTag(y) {
 function vaiTro() { return q('QuanTri') ? 'Quản trị' : laNCC() ? 'VFC' : 'FSS'; }
 function userBar() {
   const ten = APP.user.hoTen || APP.user.ten;
-  const chu = ten.split(' ').filter(Boolean).slice(-2).map(x => x[0]).join('').toUpperCase();
+  const chu = ten.split(' ').filter(w => /^\p{L}/u.test(w)).slice(-2).map(x => x[0]).join('').toUpperCase();
   return `<div class="userbar"><div class="ava">${h(chu)}</div><div class="grow"><b>${h(ten)}</b><div class="muted">${vaiTro()} · ${ngayVN(homStr())}</div></div>
     <button class="btn btn-ro btn-s" onclick="xacNhanThoat()">⎋ Thoát</button></div>`;
 }
@@ -1104,7 +1104,6 @@ PAGES.home = function () {
     s += tile('phunPage', pX ? '✓' : (d.conP || '0'), '💨', 'Phun', d.P.length ? `Đã phun ${d.pX}/${d.P.length} lượt` : 'Không có lịch hôm nay', pX ? 'done' : '');
     s += tile('yc', can.length || '✓', '🐍', 'Phát sinh', can.length ? `<b>${can.length} việc đang mở</b>` : 'Không còn việc', can.length ? 'need' : 'done');
     s += '</div>';
-    if (q('TaoYeuCau')) s += `<button class="btn btn-o big btn-block" onclick="go('ycTao')">＋ Khai báo phát sinh</button>`;
     if (moCv() && !r.tuMay) {
       const b = r.bcn;
       if (b) s += `<div class="card row sb"><span>📤 Báo cáo ngày · nộp ${h(b.nop)}</span><span class="tag ${b.tt === 'Đã duyệt' ? 't-ok' : b.tt === 'Trả lại' ? 't-bad' : 't-warn'}">${h(b.tt)}</span></div>${b.tt === 'Trả lại' && b.ghiChu ? `<div class="alert err">Lý do trả lại: ${h(b.ghiChu)}</div>` : ''}`;
