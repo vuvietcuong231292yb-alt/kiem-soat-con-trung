@@ -360,7 +360,7 @@ tr.tot td{font-weight:700;background:#f7faf8}
 <body>
 <div id="app">
   <header><button id="back" onclick="goBack()">‹</button><h1 id="title">Giám sát kiểm soát côn trùng</h1><span id="sync" title="Đang cập nhật"></span><span id="who" onclick="ketNoiLai(true)">⚠ Mất mạng</span><button id="hdPill" onclick="go('hangDoi')"></button><button id="gpsPill" onclick="go('gpsHelp')"></button></header>
-  <main id="main"><div style="color:#6b7a71;padding:20px 0">Đang khởi động… (phiên bản 30/12/2026)</div></main>
+  <main id="main"><div style="color:#6b7a71;padding:20px 0">Đang khởi động… (phiên bản 30/12/2026 (2))</div></main>
   <nav id="nav"></nav>
 </div>
 <div id="print"></div>
@@ -439,7 +439,7 @@ function thumbs(ids) {
 }
 
 /* ---------------- điều hướng ---------------- */
-const PHIEN_BAN = '30/12/2026';
+const PHIEN_BAN = '30/12/2026 (2)';
 const PAGES = {};
 let NAV_ON = 'home', BADGE_YC = 0, DD_TIEP = null;
 function go(fn, args, push = true) {
@@ -476,16 +476,18 @@ function renderNav(on) {
 /* ---------------- bộ nhớ tạm trong máy: hiện ngay dữ liệu lần trước, cập nhật sau ---------------- */
 let DONG_BO = 0;
 function dongBo(n) { DONG_BO = Math.max(0, DONG_BO + n); const e = $('#sync'); if (e) e.style.display = DONG_BO ? 'inline-block' : 'none'; }
-function ckey(k) { return 'kct_c_' + (APP ? APP.user.ten : '') + '_' + k; }
+/* dữ liệu lưu tạm của bản cũ (trước 30/12/2026) khác cấu trúc – xóa một lần */
+try { Object.keys(localStorage).forEach(k => { if (k === 'kct_app' || k === 'kct_ckeys' || k.indexOf('kct_c_') === 0) localStorage.removeItem(k); }); } catch (e) {}
+function ckey(k) { return 'kct_c27_' + (APP ? APP.user.ten : '') + '_' + k; }
 function cGet(k) { try { return JSON.parse(LS.get(ckey(k)) || 'null'); } catch (e) { return null; } }
 function cSet(k, v) {
   try {
     const kk = ckey(k);
     LS.set(kk, JSON.stringify(v));
-    let ds = []; try { ds = JSON.parse(LS.get('kct_ckeys') || '[]'); } catch (e) {}
+    let ds = []; try { ds = JSON.parse(LS.get('kct_ckeys27') || '[]'); } catch (e) {}
     ds = ds.filter(x => x !== kk); ds.push(kk);
     while (ds.length > 25) LS.del(ds.shift());
-    LS.set('kct_ckeys', JSON.stringify(ds));
+    LS.set('kct_ckeys27', JSON.stringify(ds));
   } catch (e) { /* bộ nhớ đầy */ }
 }
 /** Hiện dữ liệu đã lưu trong máy ngay lập tức, rồi lấy bản mới từ máy chủ và vẽ lại */
@@ -571,7 +573,7 @@ async function dangNhap() {
   TOKEN = r.token;
   LS.set('kct_user', $('#lu').value.trim());
   if (nho) LS.set('kct_token', TOKEN); else LS.del('kct_token');
-  LS.del('kct_app');
+  LS.del('kct_app27');
   start();
 }
 function apDungApp(r) {
@@ -581,7 +583,7 @@ function apDungApp(r) {
   if (r.token) { TOKEN = r.token; if (LS.get('kct_token')) LS.set('kct_token', TOKEN); }
   LECH_GIO = r.gioMay - Date.now();
   LS.set('kct_lech', String(LECH_GIO));
-  try { const c = Object.assign({}, r); delete c.token; c.luuLuc = Date.now(); LS.set('kct_app', JSON.stringify(c)); } catch (e) {}
+  try { const c = Object.assign({}, r); delete c.token; c.luuLuc = Date.now(); LS.set('kct_app27', JSON.stringify(c)); } catch (e) {}
 }
 function moDau() {
   veMang(); capNhatHD(); batGPS();
@@ -605,7 +607,7 @@ async function start() {
   if (QR_CHO || YC_CHO) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   if (!TOKEN) return renderLogin();
   let cu = null;
-  try { cu = JSON.parse(LS.get('kct_app') || 'null'); } catch (e) { cu = null; }
+  try { cu = JSON.parse(LS.get('kct_app27') || 'null'); } catch (e) { cu = null; }
   if (cu && cu.user) {
     APP = cu; LECH_GIO = +LS.get('kct_lech') || 0;
     moDau();
@@ -1064,7 +1066,7 @@ function moCv() { return laNCC() && q('ThucHien'); }
 let HOM = null;
 function homeData(ve) {
   taiNhanh('home', 'homNay', {}, (r, cu) => {
-    if (r && r.hom !== homStr()) r = null;
+    if (r && (r.hom !== homStr() || !r.K)) r = null;
     if (!r) { if (OFFLINE || LOI_MANG || cu) r = homTuMay(); else { main(userBar() + `<div class="alert err">${h(LOI_CUOI)}</div><button class="btn btn-block" onclick="lamMoiTrang()">Thử lại</button>`); return; } }
     if (!r.tuMay && r.coMat) { APP.coMatHom = r.coMat; APP.homNay = r.hom; }
     HOM = r;
@@ -1515,6 +1517,7 @@ PAGES.lich = function (th) {
   const k = 'lich_' + LICH_TH;
   if (!cGet(k)) main('<div class="muted">Đang tải…</div>');
   taiNhanh(k, 'layLich', { thang: LICH_TH }, r => {
+    if (r && !r.tt) r = null;
     if (!r) return main(`<div class="alert err">${h(OFFLINE ? 'Đang mất mạng – chưa có lịch tháng này lưu trong máy.' : LOI_CUOI)}</div>`);
     if (r.thang !== LICH_TH) return;
     if (LD_DOI && LICH && LICH.thang === r.thang) { LICH = Object.assign(r, { _giu: 1 }); return; }
@@ -2724,7 +2727,7 @@ async function luuSLA(b) {
   const r = await gui(b, 'luuCauHinh', { cfg: docSLA(), khuCap }, 'Đã lưu cài đặt thời hạn');
   if (!r) return;
   APP.sla = r.sla; APP.cfg.PhunTu = r.sla.PhunTu; APP.cfg.PhunDen = r.sla.PhunDen;
-  try { const c = JSON.parse(LS.get('kct_app') || 'null'); if (c) { c.sla = r.sla; c.cfg = APP.cfg; LS.set('kct_app', JSON.stringify(c)); } } catch (e) {}
+  try { const c = JSON.parse(LS.get('kct_app27') || 'null'); if (c) { c.sla = r.sla; c.cfg = APP.cfg; LS.set('kct_app27', JSON.stringify(c)); } } catch (e) {}
   PAGES.slaCfg();
 }
 /* ================= XUẤT DỮ LIỆU THEO KHOẢNG NGÀY (THANH TRA) ================= */
@@ -3086,7 +3089,7 @@ PAGES.acc = function () {
     <button class="btn btn-ro btn-block" onclick="xacNhanThoat()">Đăng xuất</button>`);
 };
 async function doiMK(b) { const r = await gui(b, 'doiMatKhau', { cu: $('#mc').value, moi: $('#mm').value }, 'Đã đổi mật khẩu – các máy khác sẽ phải đăng nhập lại'); if (r) { TOKEN = r.token; if (LS.get('kct_token')) LS.set('kct_token', TOKEN); $('#mc').value = ''; $('#mm').value = ''; } }
-function dangXuat() { try { if (OS_OBJ) OS_OBJ.logout(); } catch (e) {} TOKEN = ''; LS.del('kct_token'); LS.del('kct_app'); OFFLINE = false; BADGE_YC = 0; if (GPS_WATCH !== null && navigator.geolocation) navigator.geolocation.clearWatch(GPS_WATCH); GPS_WATCH = null; renderLogin(); }
+function dangXuat() { try { if (OS_OBJ) OS_OBJ.logout(); } catch (e) {} TOKEN = ''; LS.del('kct_token'); LS.del('kct_app27'); OFFLINE = false; BADGE_YC = 0; if (GPS_WATCH !== null && navigator.geolocation) navigator.geolocation.clearWatch(GPS_WATCH); GPS_WATCH = null; renderLogin(); }
 
 start();
 </script>
